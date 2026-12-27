@@ -1,27 +1,26 @@
 # Inventory and Distribution Optimizer
 
-How much stock does each product need, and which site should serve which region? The app compares one rule for all products with a policy by product class, then solves the distribution network.
+How much stock does each product need, and where should the warehouses stand? The app answers both with real sales data.
 
 ![Stock against service](screenshots/optimizer.png)
 
-## Results
+## Results on real data
 
 | Test | Result |
 |---|---|
-| 40 synthetic Turkish networks | Median **26% less stock** at the same fill rate; 17% to 31% for 8 of 10 networks |
-| Real weekly sales, 432 stock points, 3 test years | **43%, 17% and 21% less stock** at the same fill rate |
-| Distribution network, 40 synthetic networks | An e-commerce cross-dock in Istanbul is chosen every time; median **2.5% lower** weekly cost |
+| Store sales in Ecuador: 424 stock points, 3 test years | **43%, 17% and 21% less stock** at the same fill rate, compared with 3 weeks of stock for every item |
+| Same test against a tighter rule of 2.5 weeks | 32%, 11% and 4% less stock |
+| Orders to a consumer goods factory in Bangladesh, 40 products | Only **3% less stock**. The simple rule already served 99.95% of orders |
+| Warehouse locations for 22 cities in Ecuador | A second warehouse in Guayaquil, next to one in Quito, cuts the average distance **from 114 to 44 km** per unit sold |
 
-The comparison rule is three weeks of stock for every item. In one of the 40 networks no tested policy had an equal fill rate, so it is left out of the stock result.
+A policy by product class helps most when demand is uneven and the simple rule holds a lot of stock. When the simple rule is already tight, it helps little.
 
 ## How it works
 
-1. Group items by value (ABC) and demand variability (XYZ).
+1. Group items by volume (ABC) and demand variability (XYZ).
 2. Give each group a fill-rate target and calculate the safety stock that meets it.
-3. Run both rules through the same 52 unseen weeks, with random lead times, lost sales and expiry.
-4. Assign each region and channel to a site with a mixed-integer programme (SciPy, HiGHS).
-
-You can change the cover rule, the fill-rate targets and the site costs, or upload your own demand file.
+3. Run both rules through the same weeks, which the policy has never seen, with random lead times and lost sales.
+4. For the warehouses, try every combination of cities and keep the one with the shortest average distance.
 
 ## Run it
 
@@ -36,13 +35,14 @@ Tests: `pip install pytest && python -m pytest tests`
 
 ## Data
 
-The Turkish network is synthetic: one factory, two distribution centres, 15 cities, three channels, 50 products. Every cost is an assumption listed in the app. The real sales are from Kaggle, *Store Sales - Time Series Forecasting* (Corporación Favorita, Ecuador). They are not in this repository; `evidence/real_data_test.py` repeats the test from your own download, and `evidence/robustness.py` repeats the 40 networks.
+- **Store sales:** Kaggle, *Store Sales - Time Series Forecasting* (Corporación Favorita). The raw data cannot be shared here. `results/` holds the calculated results, and `evidence/build_results.py` rebuilds them from your own download.
+- **Factory orders:** *SupplyGraph*, A. T. Wasi, M. S. Islam and A. R. Akib, 2024, [arXiv:2401.15299](https://arxiv.org/abs/2401.15299). Included in `datasets/` under its own licence, GNU LGPL 2.1.
 
 ## Limits
 
-- Three weeks of cover for every item is my assumption about current practice. A company with a better rule today would save less.
-- The simulation has one stock point per item and does not share stock between sites.
-- Distances are straight lines multiplied by 1.25.
+- The data has no stock levels, prices or lead times. The simple rule (3 weeks for every item) and the lead time (about one week) are my assumptions.
+- The factory file covers only 31 weeks.
+- Distances are straight lines. Warehouse cost is not included, so the model cannot say how many warehouses are worth paying for.
 
 ## How it was built
 

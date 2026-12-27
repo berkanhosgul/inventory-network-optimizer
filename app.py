@@ -8,164 +8,139 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import inventory as I
+import warehouses as W
 from tables import read_upload
-from ui import AMBER, GREY, INK, PALE, kpi, nice_layout, setup
+from ui import AMBER, GREY, INK, kpi, nice_layout, setup
 
 HERE = Path(__file__).parent
 setup("Inventory and Distribution Optimizer")
+YEARS = {"2016-08-28": "September 2015 to August 2016", "2017-02-26": "March 2016 to February 2017", "2017-08-15": "August 2016 to August 2017"}
 
 
-@st.cache_data(show_spinner="Simulating 52 weeks for every policy…", max_entries=30)
-def study(seed, cover, targets, izmir, dock):
-    return I.run_all(seed=seed, cover=cover, fill_target=dict(targets),
-                     assumptions={"Izmir DC fixed cost, TL per week": izmir * 1000, "e-com cross-dock fixed cost, TL per week": dock * 1000})
+@st.cache_data
+def stores():
+    return json.loads((HERE / "results/stores.json").read_text())
 
 
-def pct(v, d=0):
-    return "n/a" if v is None or np.isnan(v) else f"{v:.{d}f}%"
+@st.cache_data
+def places():
+    s = pd.read_csv(HERE / "results/city_demand.csv", index_col="city")["share"]
+    return s, *W.options(s)
 
 
-# --------------------------------------------------------------------------- inputs
-st.sidebar.title("Inventory and Distribution Optimizer")
-page = st.sidebar.radio("Page", ["Optimizer", "Evidence"])
+@st.cache_data(show_spinner="Simulating…", max_entries=20)
+def run(dem, items, cover, targets, weeks):
+    return I.run_all(I.from_tables(dem, items, test_weeks=weeks, current_cover=cover), fill_target=dict(targets))
 
-if page == "Evidence":
-    st.title("Does it hold up?")
-    t = pd.read_csv(HERE / "evidence/robustness.csv")
-    ok = t["stock_saving_same_fill"].dropna()
-    st.subheader("40 different synthetic networks")
+
+def num(v):
+    return np.nan if v is None else float(v)
+
+
+def show(h, fr, classes, points, cover, unit_name):
+    save, same = num(h["stock saving at the same fill (%)"]), num(h["segmented fill with the same stock (%)"])
     c = st.columns(3)
-    kpi(c[0], "Less stock, same fill rate", f"{ok.median():.0f}%", f"median; 8 of 10 networks between {ok.quantile(.1):.0f}% and {ok.quantile(.9):.0f}%", True)
-    kpi(c[1], "Networks where it saves stock", f"{(ok > 0).sum()} of {len(ok)}", "one more could not be compared at equal fill")
-    kpi(c[2], "Lower distribution cost", f"{t['network_saving'].median():.1f}%", f"median; range {t['network_saving'].min():.1f}% to {t['network_saving'].max():.1f}%")
-    g = ok.sort_values()
-    fig = go.Figure(go.Bar(x=list(range(1, len(g) + 1)), y=g, marker_color=AMBER))
-    fig = nice_layout(fig, "Stock saved at the same fill rate, one bar per network", 340)
-    fig.update_layout(xaxis_title="networks, smallest to largest saving", yaxis=dict(ticksuffix="%", title=""), hovermode="closest")
+    kpi(c[0], "Less stock, same fill rate", "n/a" if np.isnan(save) else f"{save:.0f}%", "no equal fill rate in the tested range" if np.isnan(save) else
+        f"{num(h['current stock (m)']):.1f} to {num(h['segmented stock for the same fill (m)']):.1f} {h['unit']}", save > 0)
+    kpi(c[1], "Fill rate of the simple rule", f"{num(h['current fill %']):.2f}%", f"{cover:g} weeks of stock for every item")
+    kpi(c[2], unit_name, f"{points}", "each with its own policy")
+    fig = go.Figure()
+    f = pd.DataFrame(fr)
+    for pol, col in (("Same weeks for all", GREY), ("Policy by class", AMBER)):
+        g = f[f["policy"] == pol].sort_values("stock value (m)")
+        fig.add_scatter(x=g["stock value (m)"], y=g["fill %"], mode="lines+markers", name=pol, line=dict(color=col, width=2.6), marker=dict(size=8), text=g["setting"],
+                        hovertemplate="%{text}<br>stock %{x:.2f}<br>fill %{y:.2f}%<extra></extra>")
+    fig.add_scatter(x=[num(h["current stock (m)"])], y=[num(h["current fill %"])], mode="markers+text", text=["Simple rule"], textposition="bottom right", marker=dict(size=15, color=INK), showlegend=False)
+    fig = nice_layout(fig, "Each point is one simulation of the test weeks. Up and to the left is better.", 440)
+    fig.update_layout(xaxis=dict(title=f"average stock ({h['unit']})", tickformat=None), yaxis=dict(title="fill rate", ticksuffix="%", tickformat=".2f" if f["fill %"].min() > 99 else ".1f"), hovermode="closest")
     st.plotly_chart(fig, width="stretch")
-    st.subheader("Real sales data")
-    st.markdown("Same policy on real weekly sales of 8 consumer goods families in 54 stores (Corporación Favorita, Ecuador). "
-                "Policies are set on earlier weeks only, then tested on 52 unseen weeks.")
-    st.dataframe(pd.DataFrame(json.loads((HERE / "evidence/real_data_results.json").read_text())), hide_index=True, width="stretch",
-                 column_config={"fill rate %": st.column_config.NumberColumn(format="%.1f"), "less stock at the same fill %": st.column_config.NumberColumn(format="%.1f")})
-    st.caption("The comparison rule, three weeks of stock for every item, is an assumption about today's practice, not the retailer's real rule. "
-               "Source: Kaggle, Store Sales - Time Series Forecasting.")
-    st.stop()
+    st.markdown("**Policy by class**")
+    t = pd.DataFrame(classes)
+    t["target_service"] = 100 * t["target_service"]
+    st.dataframe(t, hide_index=True, width="stretch", column_config={
+        "class": "Class", "skus": "Items", "target_service": st.column_config.NumberColumn("Fill target, %", format="%.1f"), "avg_cv": "Variability (CV)", "safety_weeks": "Safety stock, weeks",
+        "new_cover_weeks": "New order-up-to, weeks", "current_cover_weeks": "Simple rule, weeks", "fill % current": "Fill, simple rule, %", "fill % segmented": "Fill, new, %", "stock value change %": "Stock change, %"})
 
-src = st.sidebar.radio("Data", ["Synthetic Turkish network", "Upload my data"])
-cover = st.sidebar.slider("Today's rule: weeks of stock for every item", 1.5, 6.0, 3.0, 0.5)
-with st.sidebar.expander("Fill-rate targets", expanded=False):
-    tA = st.slider("A items (80% of value)", 90.0, 99.8, 99.0, 0.1)
-    tB = st.slider("B items (next 15%)", 85.0, 99.8, 98.0, 0.1)
-    tC = st.slider("C items (last 5%)", 80.0, 99.8, 96.0, 0.1)
-targets = {}
-for k, v in I.FILL_TARGET.items():        # keep the X/Y/Z spread of the default targets around each A/B/C level
-    base = I.FILL_TARGET[k[0] + "Y"]
-    level = {"A": tA, "B": tB, "C": tC}[k[0]] / 100
-    targets[k] = float(np.clip(1 - (1 - level) * (1 - v) / (1 - base), .5, .999))
 
-if src == "Synthetic Turkish network":
-    seed = st.sidebar.number_input("Network number (each one has different products and demand)", 1, 999, 7)
-    with st.sidebar.expander("Site costs"):
-        izmir = st.slider("Izmir distribution centre, TL thousand a week", 0, 500, 180, 10)
-        dock = st.slider("E-commerce cross-dock, TL thousand a week", 0, 500, 60, 10)
-    r = study(int(seed), cover, tuple(targets.items()), izmir, dock)
+st.sidebar.title("Inventory and Distribution Optimizer")
+src = st.sidebar.radio("Data", ["Store sales, Ecuador", "Factory orders, Bangladesh", "Upload my data"])
+st.title("Inventory and Distribution Optimizer")
+
+if src == "Store sales, Ecuador":
+    R = stores()
+    year = st.sidebar.selectbox("Test year", list(YEARS), index=2, format_func=YEARS.get)
+    cover = st.sidebar.select_slider("Simple rule: weeks of stock for every item", [2.0, 2.5, 3.0, 3.5, 4.0], 3.0)
+    r = next(x for x in R if x["year"] == year and x["cover"] == cover)
+    st.markdown('<span class="hint">Real weekly sales of 8 consumer goods families in 54 stores. The policy is set on earlier weeks and tested on 52 weeks it has never seen.</span>', unsafe_allow_html=True)
+    a, b, c, d = st.tabs(["Stock", "Warehouses", "How sure is it?", "Method and limits"])
+    with a:
+        show(r["headline"], r["frontier"], r["classes"], r["points"], cover, "Stock points")
+    with b:
+        s, t, plans = places()
+        n = st.select_slider("Number of warehouses", [1, 2, 3, 4, 5], 2)
+        x, p = t.iloc[n - 1], plans[n]
+        k = st.columns(3)
+        kpi(k[0], "Best cities", x["cities"], "out of 22 cities with a store")
+        kpi(k[1], "Average distance to the store", f"{x['average km per unit']:.0f} km", "per unit sold, straight line")
+        kpi(k[2], "Less distance than one warehouse", f"{x['less distance than one, %']:.0f}%", "", True)
+        fig = go.Figure()
+        for h_, g in p.groupby("warehouse"):
+            xs, ys = [], []
+            for q in g["city"]:
+                xs += [W.CITIES[h_][1], W.CITIES[q][1], None]; ys += [W.CITIES[h_][0], W.CITIES[q][0], None]
+            fig.add_scatter(x=xs, y=ys, mode="lines", line=dict(color="#bdbdbd", width=1.5), hoverinfo="skip", showlegend=False)
+        big = p["share"] > .017
+        fig.add_scatter(x=[W.CITIES[q][1] for q in p["city"]], y=[W.CITIES[q][0] for q in p["city"]], mode="markers+text", text=[q if m or q == w else "" for q, m, w in zip(p["city"], big, p["warehouse"])],
+                        textposition=["middle left" if q in ("Santo Domingo", "Latacunga", "Ambato") else "middle right" for q in p["city"]], marker=dict(size=9 + 60 * p["share"] ** .7, color=[AMBER if q == w else INK for q, w in zip(p["city"], p["warehouse"])]), customdata=np.c_[p["city"], 100 * p["share"], p["km"]],
+                        hovertemplate="%{customdata[0]}<br>%{customdata[1]:.1f}% of demand<br>%{customdata[2]:.0f} km<extra></extra>", showlegend=False)
+        fig = nice_layout(fig, "Amber: warehouse. Circle size: share of demand.", 560)
+        fig.update_layout(hovermode="closest", xaxis=dict(visible=False, range=[-82.2, -76.6]), yaxis=dict(visible=False, range=[-4.4, 1.4], scaleanchor="x", scaleratio=1))
+        st.plotly_chart(fig, width="stretch")
+        st.dataframe(t, hide_index=True, width="stretch")
+        st.caption("Exact answer: every combination of cities is tried. The model counts distance only. Building and running cost would limit the number of warehouses.")
+    with c:
+        g = pd.DataFrame([{"Test year": YEARS[x["year"]], "weeks": f"{x['cover']:g} weeks", "s": x["headline"]["stock saving at the same fill (%)"]} for x in R])
+        st.markdown("Less stock at the same fill rate, for each test year and each simple rule it is compared with. An empty cell means the two policies had no fill rate in common.")
+        st.dataframe(g.pivot(index="Test year", columns="weeks", values="s").loc[list(YEARS.values())].reset_index(), hide_index=True, width="stretch",
+                     column_config={f"{w:g} weeks": st.column_config.NumberColumn(format="%.0f%%") for w in (2, 2.5, 3, 3.5, 4)})
+        st.markdown("The saving depends on the rule it replaces. Against a tight rule of 2.5 weeks it was 4% to 32%. Against 3 weeks it was 17% to 43%. "
+                    "On 31 weeks of orders from a real factory (see the second data source) it was only about 3%.")
+    with d:
+        st.markdown("""
+1. Items are grouped by volume (ABC) and by how much their demand varies (XYZ).
+2. Each group gets a fill-rate target. Safety stock covers uncertain demand and uncertain lead times: `k · √((L+R)·σ²demand + demand²·σ²lead time)`.
+3. Both rules face the same weeks: weekly orders, random lead times, lost sales.
+4. The warehouse model tries every combination of cities and keeps the one with the shortest average distance.
+
+**Limits.** The data has no stock levels, prices or lead times. The simple rule is an assumption, not the retailer’s real rule. Lead time is assumed to be about one week. Stock is counted in units.""")
+    st.caption("Data: Kaggle, Store Sales - Time Series Forecasting (Corporación Favorita). The raw data is not included; evidence/build_results.py rebuilds the results from your own download.")
 else:
-    dem = st.sidebar.file_uploader("Demand history (item, date, quantity; optional warehouse, channel)", type=["csv", "xlsx"])
-    items = st.sidebar.file_uploader("Optional: item list (cost, weight, lead time, shelf life)", type=["csv", "xlsx"])
-    a, b = st.sidebar.columns(2)
-    a.download_button("Demand template", (HERE / "templates/demand.csv").read_bytes(), "demand.csv")
-    b.download_button("Item template", (HERE / "templates/items.csv").read_bytes(), "items.csv")
-    if dem is None:
-        st.title("Inventory and Distribution Optimizer")
-        st.info("Upload a demand file on the left. One row per item and week is enough; Turkish or English column names both work.")
-        st.stop()
+    cover = st.sidebar.slider("Simple rule: weeks of stock for every item", 1.5, 6.0, 3.0, 0.5)
+    with st.sidebar.expander("Fill-rate targets"):
+        level = {"A": st.slider("A items (80% of volume)", 90.0, 99.8, 99.0, 0.1), "B": st.slider("B items (next 15%)", 85.0, 99.8, 98.0, 0.1), "C": st.slider("C items (last 5%)", 80.0, 99.8, 96.0, 0.1)}
+    targets = {k: float(np.clip(1 - (1 - level[k[0]] / 100) * (1 - v) / (1 - I.FILL_TARGET[k[0] + "Y"]), .5, .999)) for k, v in I.FILL_TARGET.items()}
+    items = None
+    if src == "Factory orders, Bangladesh":
+        dem, weeks = pd.read_csv(HERE / "datasets/supplygraph_orders.csv"), 10
+        st.markdown('<span class="hint">Real daily orders from distributors to a large consumer goods company, 40 products, January to August 2023. Policy set on 21 weeks, tested on the last 10.</span>', unsafe_allow_html=True)
+    else:
+        up = st.sidebar.file_uploader("Demand history (item, date, quantity; optional warehouse, channel)", type=["csv", "xlsx"])
+        ui = st.sidebar.file_uploader("Optional: item list (cost, weight, lead time, shelf life)", type=["csv", "xlsx"])
+        a, b = st.sidebar.columns(2)
+        a.download_button("Demand template", (HERE / "templates/demand.csv").read_bytes(), "demand.csv")
+        b.download_button("Item template", (HERE / "templates/items.csv").read_bytes(), "items.csv")
+        if up is None:
+            st.info("Upload a demand file on the left. One row per item and week is enough. Turkish or English column names both work.")
+            st.stop()
+        dem, items, weeks = read_upload(up), read_upload(ui) if ui else None, 52
     try:
-        with st.spinner("Setting policies and simulating…"):
-            net = I.from_tables(read_upload(dem), read_upload(items) if items else None, current_cover=cover)
-            r = I.run_all(net=net, cover=cover, with_distribution=False, fill_target=targets)
+        r = run(dem, items, cover, tuple(targets.items()), weeks)
     except Exception as e:
         st.error(f"This file could not be used: {e}")
         st.stop()
-
-# --------------------------------------------------------------------------- results
-h, d = r["headline"], r["distribution"]
-st.title("Inventory and Distribution Optimizer")
-st.markdown('<span class="hint">' + (
-    "How much stock does each product need, and which sites should serve which region? Synthetic data: a factory in Kocaeli, "
-    "2 distribution centres, 15 cities, 3 channels, 50 products." if d is not None else
-    f"Your data: {len(r['net']['sku'])} stock points. Policies are set on the earlier weeks and tested on the last {r['net']['weeks_future']}.")
-    + "</span>", unsafe_allow_html=True)
-save, same = h["stock saving at the same fill (%)"], h["segmented fill with the same stock (%)"]
-c = st.columns(4)
-kpi(c[0], "Less stock, same fill rate", pct(save), "no equal-fill point in the tested range" if np.isnan(save) else
-    f"{h['current stock (m)']:.0f} to {h['segmented stock for the same fill (m)']:.0f} {h['unit']}", save > 0)
-kpi(c[1], "Fill rate, same stock", pct(same, 1), f"today {h['current fill %']:.1f}%", same > h["current fill %"])
-if d is not None:
-    best = d["weekly cost (TL)"].astype(float).idxmin()
-    kpi(c[2], "Lower distribution cost", f"{d.loc[best, 'saving vs today (%)']:.1f}%", best.split(". ")[1] if not best.startswith("D") else d.loc[best, "sites open"],
-        d.loc[best, "saving vs today (%)"] > 0)
-kpi(c[3], "Product classes", r["policy"]["class"].nunique(), "value (ABC) by variability (XYZ)")
-
-tabs = st.tabs(["Stock against service", "Policy by class", "Distribution network", "Method and assumptions"])
-with tabs[0]:
-    fr = r["frontier"]
-    fig = go.Figure()
-    for pol, name, col in [("One size for all SKUs", "Same weeks of stock for all", GREY), ("Segmented (ABC/XYZ)", "Policy by class", AMBER)]:
-        g = fr[fr["policy"] == pol].sort_values("stock value (m)")
-        fig.add_scatter(x=g["stock value (m)"], y=g["fill %"], mode="lines+markers", name=name, line=dict(color=col, width=2.6), marker=dict(size=8),
-                        text=g["setting"], hovertemplate="%{text}<br>stock %{x:.1f}<br>fill %{y:.2f}%<extra></extra>")
-    fig.add_scatter(x=[h["current stock (m)"]], y=[h["current fill %"]], mode="markers+text", name="Today", text=["Today"], textposition="bottom right",
-                    marker=dict(size=15, color=INK), showlegend=False)
-    fig = nice_layout(fig, "Each point is a 52-week simulation. Up and to the left is better.", 450)
-    fig.update_layout(xaxis_title=f"average stock ({h['unit']})", yaxis=dict(title="fill rate", ticksuffix="%", tickformat=".1f"), hovermode="closest")
-    st.plotly_chart(fig, width="stretch")
-    st.markdown("**With the fill-rate targets you set**")
-    st.dataframe(r["comparison"], width="stretch")
-with tabs[1]:
-    st.dataframe(r["policy_table"].join(r["by_class"]).assign(target_service=lambda x: 100 * x["target_service"]), width="stretch", column_config={
-        "skus": "Items", "target_service": st.column_config.NumberColumn("Fill target, %", format="%.1f"), "avg_cv": "Variability (CV)",
-        "safety_weeks": "Safety stock, weeks", "new_cover_weeks": "New order-up-to, weeks", "current_cover_weeks": "Today, weeks",
-        "fill % current": "Fill today, %", "fill % segmented": "Fill new, %", "stock value change %": "Stock change, %"})
-    p = r["policy"][["category", "class", "mean_wk", "cv", "target_service", "safety_stock", "order_up_to_new", "order_up_to_current"]].round(2)
-    st.markdown("**Order-up-to level for every item**")
-    st.dataframe(p, width="stretch")
+    show(r["headline"], r["frontier"], r["policy_table"].join(r["by_class"]).reset_index(), len(r["policy"]), cover, "Items")
+    p = r["policy"][["class", "mean_wk", "cv", "safety_stock", "order_up_to_new", "order_up_to_current"]].round(2)
     st.download_button("Download the policy (CSV)", p.to_csv().encode("utf-8-sig"), "policy.csv")
-with tabs[2]:
-    if d is None:
-        st.info("The site model needs regions and freight rates, so it runs on the synthetic network only.")
-    else:
-        cost = d["weekly cost (TL)"].astype(float) / 1e6
-        names = ["2 centres (today)", "+ e-commerce cross-dock", "+ Izmir centre", "Optimiser chooses freely"]
-        fig = go.Figure(go.Bar(x=cost, y=names, orientation="h", marker_color=[AMBER if v == cost.min() else PALE for v in cost],
-                               text=[f"{v:.2f}  ({s:.1f}% less)" if s else f"{v:.2f}" for v, s in zip(cost, d["saving vs today (%)"])], textposition="outside"))
-        fig = nice_layout(fig, "Transport, handling and site cost, TL million a week", 300)
-        fig.update_layout(yaxis=dict(autorange="reversed", tickformat=None), xaxis_title="", hovermode="closest")
-        st.plotly_chart(fig, width="stretch")
-        opt = st.selectbox("Who serves whom", list(r["plans"]), index=3, format_func=lambda k: names["ABCD".index(k[0])])
-        pl = r["plans"][opt]
-        fig = go.Figure()
-        site_xy = {**{k: I.CITIES[v] for k, v in {**I.DCS, **I.OPTIONAL_SITES}.items()}}
-        colr = {"Istanbul DC": INK, "Ankara DC": AMBER, "Izmir DC": "#777777", "Istanbul e-com cross-dock": "#c9a063"}
-        ch = st.radio("Channel", list(I.CHANNELS), horizontal=True)
-        for s, g in pl[pl["channel"] == ch].groupby("site"):
-            xs, ys = [], []
-            for reg in g["region"]:
-                xs += [site_xy[s][1], I.CITIES[reg][1], None]; ys += [site_xy[s][0], I.CITIES[reg][0], None]
-            fig.add_scatter(x=xs, y=ys, mode="lines", line=dict(color=colr[s], width=1.6), name=s, hoverinfo="skip")
-            fig.add_scatter(x=[I.CITIES[c_][1] for c_ in g["region"]], y=[I.CITIES[c_][0] for c_ in g["region"]], mode="markers+text", text=g["region"],
-                            textposition="top center", marker=dict(size=8 + g["tonnes_wk"] ** .5, color=colr[s]), showlegend=False,
-                            customdata=g[["tonnes_wk", "km"]], hovertemplate="%{text}<br>%{customdata[0]:.0f} tonnes a week<br>%{customdata[1]:.0f} km<extra></extra>")
-        fig = nice_layout(fig, "", 460)
-        fig.update_layout(hovermode="closest", xaxis=dict(visible=False, range=[25.5, 43]), yaxis=dict(visible=False, range=[35.8, 42.2], scaleanchor="x", scaleratio=1.28))
-        st.plotly_chart(fig, width="stretch")
-        st.caption("Circle size is weekly volume. Mixed-integer programme solved with HiGHS: every region and channel gets one site, within capacity.")
-with tabs[3]:
-    st.markdown("""
-1. Items are grouped by value (ABC) and by how much their demand varies (XYZ).
-2. Each group gets a fill-rate target. The safety stock that meets it covers demand and lead-time uncertainty: `k · √((L+R)·σ²demand + demand²·σ²lead time)`.
-3. Both rules run through the same 52 unseen weeks: weekly orders, random lead times, lost sales, expiry.
-4. A mixed-integer programme assigns each region and channel to a site.
-
-Costs, distances and demand are assumptions, so read the results as a comparison of rules, not as a forecast of savings for a real company.""")
-    st.dataframe(pd.Series(I.ASSUMPTIONS, name="value").to_frame(), width="stretch")
+    if src == "Factory orders, Bangladesh":
+        st.markdown("This short file is a useful warning. At 3 weeks of stock the simple rule already serves almost every order, so the policy by class saves very little.")
+        st.caption("Data: SupplyGraph, A. T. Wasi, M. S. Islam, A. R. Akib, 2024, arXiv:2401.15299 (GNU LGPL 2.1).")

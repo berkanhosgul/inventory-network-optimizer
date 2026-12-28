@@ -193,7 +193,7 @@ def policy_table(p):
 
 
 # --------------------------------------------------------------------------- 3. simulation
-def frontier(net, p, covers=None, shifts=(60, 40, 25, 15, 10, 6, 3, 1.5, 1.0, 0.5)):
+def frontier(net, p, covers=None, shifts=(60, 40, 25, 15, 10, 6, 3, 1.5, 1.0, 0.5, 0.25, 0.1, 0.03, 0.01)):
     """Stock needed vs. fill rate achieved: one-size cover rules vs. the segmented policy at several service levels.
     shift m scales every class's allowed shortfall: target = 1 - m x (1 - base target)."""
     cc = p.attrs.get("current_cover", CURRENT_COVER_WEEKS)
@@ -279,7 +279,7 @@ def simulate(net, p, rule, seed=11, S_matrix=None):
             order = max(0.0, SM[i, w] - pos)
             if order > 0:
                 L = max(1, int(round(rng.normal(lt_m[i], lt_s[i]))))
-                pipeline[i][w + L] = pipeline[i].get(w + L, 0.0) + order
+                pipeline[i][w + 1 + L] = pipeline[i].get(w + 1 + L, 0.0) + order   # ordered at the end of week w, so L full weeks pass
     val = p["case_value_tl"].values[:, None]
     hold = ASSUMPTIONS["inventory holding cost, % of value per year"] / 100 / 52
     res = pd.DataFrame({

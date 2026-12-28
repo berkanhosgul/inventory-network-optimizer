@@ -40,7 +40,7 @@ def num(v):
 def show(h, fr, classes, points, cover, unit_name):
     save, same = num(h["stock saving at the same fill (%)"]), num(h["segmented fill with the same stock (%)"])
     c = st.columns(3)
-    kpi(c[0], "Less stock, same fill rate", "n/a" if np.isnan(save) else f"{save:.0f}%", "no equal fill rate in the tested range" if np.isnan(save) else
+    kpi(c[0], "Stock for the same fill rate", "n/a" if np.isnan(save) else f"{-save:+.0f}%", "no equal fill rate in the tested range" if np.isnan(save) else
         f"{num(h['current stock (m)']):.1f} to {num(h['segmented stock for the same fill (m)']):.1f} {h['unit']}", save > 0)
     kpi(c[1], "Fill rate of the simple rule", f"{num(h['current fill %']):.2f}%", f"{cover:g} weeks of stock for every item")
     kpi(c[2], unit_name, f"{points}", "each with its own policy")
@@ -100,11 +100,15 @@ if src == "Store sales, Ecuador":
         st.caption("Exact answer: every combination of cities is tried. The model counts distance only. Building and running cost would limit the number of warehouses.")
     with c:
         g = pd.DataFrame([{"Test year": YEARS[x["year"]], "weeks": f"{x['cover']:g} weeks", "s": x["headline"]["stock saving at the same fill (%)"]} for x in R])
-        st.markdown("Less stock at the same fill rate, for each test year and each simple rule it is compared with. An empty cell means the two policies had no fill rate in common.")
+        st.markdown("Stock saved at the same fill rate, for each test year and each simple rule it is compared with. A minus means that the policy needed more stock. An empty cell means the two policies had no fill rate in common.")
         st.dataframe(g.pivot(index="Test year", columns="weeks", values="s").loc[list(YEARS.values())].reset_index(), hide_index=True, width="stretch",
                      column_config={f"{w:g} weeks": st.column_config.NumberColumn(format="%.0f%%") for w in (2, 2.5, 3, 3.5, 4)})
-        st.markdown("The saving depends on the rule it replaces. Against a tight rule of 2.5 weeks it was 4% to 32%. Against 3 weeks it was 17% to 43%. "
-                    "On 31 weeks of orders from a real factory (see the second data source) it was only about 3%.")
+        st.markdown("The saving depends on the year. The policy by class needed less stock in the first two test years and more in the last one, which was calm. "
+                    "On 31 weeks of orders from a real factory (see the second data source) it needed about 3% more.")
+        v = json.loads((HERE / "results/forecast_value.json").read_text())["cases"]["reliable"]["98.0%"]["weeks of stock"]
+        st.markdown("**What did work: a stock level that follows a good forecast.** Average weeks of stock needed to serve 98% of demand, August 2016 to August 2017, lead time two weeks. The forecasts come from "
+                    "[Demand Forecasting Studio](https://github.com/berkanhosgul/demand-forecasting-studio).")
+        st.dataframe(pd.DataFrame({"Stock level set by": [k[0].upper() + k[1:] for k in v], "Weeks of stock": list(v.values())}).sort_values("Weeks of stock"), hide_index=True, width="stretch")
     with d:
         st.markdown("""
 1. Items are grouped by volume (ABC) and by how much their demand varies (XYZ).
@@ -142,5 +146,5 @@ else:
     p = r["policy"][["class", "mean_wk", "cv", "safety_stock", "order_up_to_new", "order_up_to_current"]].round(2)
     st.download_button("Download the policy (CSV)", p.to_csv().encode("utf-8-sig"), "policy.csv")
     if src == "Factory orders, Bangladesh":
-        st.markdown("This short file is a useful warning. At 3 weeks of stock the simple rule already serves almost every order, so the policy by class saves very little.")
+        st.markdown("This short file is a useful warning. At 3 weeks of stock the simple rule already serves almost every order, so there is little to improve, and the policy by class needs about 3% more stock for the same fill rate.")
         st.caption("Data: SupplyGraph, A. T. Wasi, M. S. Islam, A. R. Akib, 2024, arXiv:2401.15299 (GNU LGPL 2.1).")

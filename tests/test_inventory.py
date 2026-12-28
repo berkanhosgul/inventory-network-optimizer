@@ -56,7 +56,7 @@ def test_turkish_file():
 
 def test_published_store_results():
     s = {x["year"]: x["headline"]["stock saving at the same fill (%)"] for x in json.loads((HERE / "results/stores.json").read_text()) if x["cover"] == 3}
-    assert [round(v) for v in s.values()] == [43, 17, 21]
+    assert [round(v) for v in s.values()] == [39, 13, -6]
 
 
 def test_warehouses():
@@ -79,3 +79,21 @@ def test_app(source):
     at = AppTest.from_file(str(HERE / "app.py"), default_timeout=120).run()
     at.sidebar.radio[0].set_value(source).run()
     assert not at.exception and not at.error
+
+
+def test_order_waits_the_full_lead_time():
+    # constant demand of 10, lead time 2 weeks, review every week: 30 units are just enough, 29 are not
+    w = pd.date_range("2022-01-03", periods=120, freq="W-MON")
+    net = I.from_tables(pd.DataFrame({"date": w, "item": "a", "qty": 10.0}), test_weeks=52, lead_time_wk=2, lead_time_sd=0)
+    p = I.policies(I.segment(net))
+    for level, full in ((30.0, True), (29.0, False)):
+        r, _ = I.simulate(net, p.assign(order_up_to_current=level), "current")
+        assert (r["fill_rate"].iloc[0] == pytest.approx(1)) == full
+
+
+def test_robustness_files_match_the_readme():
+    r = json.loads((HERE / "results/robustness.json").read_text())
+    assert all(v["one target against target by class, %"][0] > -.5 for c in r["cases"].values() for v in c.values())      # classes never clearly win
+    f = json.loads((HERE / "results/forecast_value.json").read_text())
+    s = [v["LightGBM needs less stock than, %"]["same weeks for every item"] for c in f["cases"].values() for v in c.values()]
+    assert (round(min(x[0] for x in s)), round(max(x[0] for x in s))) == (9, 13) and min(x[1] for x in s) > 0

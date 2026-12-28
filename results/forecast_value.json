@@ -1,0 +1,203 @@
+{
+ "pairs": 384,
+ "weeks": 52,
+ "lead time": 2,
+ "cases": {
+  "reliable": {
+   "98.0%": {
+    "weeks of stock": {
+     "last value": 1.06,
+     "four-week average": 1.03,
+     "Theta": 1.04,
+     "LightGBM": 0.88,
+     "same weeks for every item": 0.97,
+     "fixed level, own variability": 1.06
+    },
+    "LightGBM needs less stock than, %": {
+     "same weeks for every item": [
+      9.4,
+      4.8,
+      13.2
+     ],
+     "fixed level, own variability": [
+      17.0,
+      13.9,
+      19.9
+     ],
+     "last value": [
+      17.1,
+      13.0,
+      20.7
+     ],
+     "Theta": [
+      15.2,
+      11.8,
+      18.7
+     ]
+    }
+   },
+   "98.5%": {
+    "weeks of stock": {
+     "last value": 1.24,
+     "four-week average": 1.21,
+     "Theta": 1.21,
+     "LightGBM": 1.04,
+     "same weeks for every item": 1.14,
+     "fixed level, own variability": 1.25
+    },
+    "LightGBM needs less stock than, %": {
+     "same weeks for every item": [
+      8.8,
+      4.0,
+      13.0
+     ],
+     "fixed level, own variability": [
+      17.0,
+      13.3,
+      20.3
+     ],
+     "last value": [
+      16.5,
+      12.4,
+      20.5
+     ],
+     "Theta": [
+      14.6,
+      10.3,
+      18.5
+     ]
+    }
+   },
+   "99.0%": {
+    "weeks of stock": {
+     "last value": 1.54,
+     "four-week average": 1.5,
+     "Theta": 1.5,
+     "LightGBM": 1.27,
+     "same weeks for every item": 1.4,
+     "fixed level, own variability": 1.56
+    },
+    "LightGBM needs less stock than, %": {
+     "same weeks for every item": [
+      9.7,
+      3.6,
+      15.7
+     ],
+     "fixed level, own variability": [
+      18.9,
+      14.5,
+      23.2
+     ],
+     "last value": [
+      17.8,
+      13.0,
+      22.3
+     ],
+     "Theta": [
+      15.8,
+      11.3,
+      20.0
+     ]
+    }
+   }
+  },
+  "unreliable": {
+   "98.0%": {
+    "weeks of stock": {
+     "last value": 1.45,
+     "four-week average": 1.42,
+     "Theta": 1.45,
+     "LightGBM": 1.29,
+     "same weeks for every item": 1.43,
+     "fixed level, own variability": 1.46
+    },
+    "LightGBM needs less stock than, %": {
+     "same weeks for every item": [
+      10.1,
+      7.8,
+      12.7
+     ],
+     "fixed level, own variability": [
+      11.9,
+      10.0,
+      14.4
+     ],
+     "last value": [
+      11.1,
+      8.7,
+      14.1
+     ],
+     "Theta": [
+      11.1,
+      8.3,
+      14.1
+     ]
+    }
+   },
+   "98.5%": {
+    "weeks of stock": {
+     "last value": 1.6,
+     "four-week average": 1.58,
+     "Theta": 1.61,
+     "LightGBM": 1.41,
+     "same weeks for every item": 1.61,
+     "fixed level, own variability": 1.64
+    },
+    "LightGBM needs less stock than, %": {
+     "same weeks for every item": [
+      12.3,
+      9.7,
+      14.6
+     ],
+     "fixed level, own variability": [
+      13.8,
+      12.0,
+      16.1
+     ],
+     "last value": [
+      11.8,
+      9.4,
+      14.2
+     ],
+     "Theta": [
+      12.5,
+      9.6,
+      15.1
+     ]
+    }
+   },
+   "99.0%": {
+    "weeks of stock": {
+     "last value": 1.89,
+     "four-week average": 1.87,
+     "Theta": 1.9,
+     "LightGBM": 1.64,
+     "same weeks for every item": 1.89,
+     "fixed level, own variability": 1.94
+    },
+    "LightGBM needs less stock than, %": {
+     "same weeks for every item": [
+      13.2,
+      10.7,
+      17.2
+     ],
+     "fixed level, own variability": [
+      15.5,
+      13.0,
+      18.5
+     ],
+     "last value": [
+      13.0,
+      9.9,
+      16.4
+     ],
+     "Theta": [
+      13.6,
+      10.5,
+      16.9
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,498 @@
+{
+ "pairs": 424,
+ "seeds": 8,
+ "years": [
+  "2016-08-28",
+  "2017-02-26",
+  "2017-08-15"
+ ],
+ "cases": {
+  "1 week, reliable": {
+   "98.0%": {
+    "weeks of stock": {
+     "same weeks": 1.47,
+     "one target": 0.96,
+     "same safety factor": 0.97,
+     "target by class": 0.96
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      34.5,
+      20.1,
+      53.1
+     ],
+     "target by class": [
+      34.7,
+      20.5,
+      53.2
+     ],
+     "same safety factor": [
+      34.2,
+      19.7,
+      52.7
+     ]
+    },
+    "one target against target by class, %": [
+     -0.3,
+     -0.9,
+     0.6
+    ]
+   },
+   "98.5%": {
+    "weeks of stock": {
+     "same weeks": 2.02,
+     "one target": 1.12,
+     "same safety factor": 1.13,
+     "target by class": 1.12
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      44.6,
+      25.9,
+      66.2
+     ],
+     "target by class": [
+      44.5,
+      26.4,
+      65.9
+     ],
+     "same safety factor": [
+      44.1,
+      26.1,
+      65.5
+     ]
+    },
+    "one target against target by class, %": [
+     0.1,
+     -0.6,
+     1.0
+    ]
+   },
+   "99.0%": {
+    "weeks of stock": {
+     "same weeks": 3.64,
+     "one target": 1.37,
+     "same safety factor": 1.39,
+     "target by class": 1.38
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      62.4,
+      39.1,
+      79.0
+     ],
+     "target by class": [
+      62.1,
+      39.0,
+      78.6
+     ],
+     "same safety factor": [
+      61.9,
+      38.9,
+      78.4
+     ]
+    },
+    "one target against target by class, %": [
+     0.7,
+     -0.1,
+     1.7
+    ]
+   }
+  },
+  "1 week, unreliable": {
+   "98.0%": {
+    "weeks of stock": {
+     "same weeks": 1.89,
+     "one target": 1.36,
+     "same safety factor": 1.41,
+     "target by class": 1.43
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      27.8,
+      15.8,
+      47.2
+     ],
+     "target by class": [
+      24.0,
+      11.9,
+      43.7
+     ],
+     "same safety factor": [
+      25.4,
+      14.3,
+      44.7
+     ]
+    },
+    "one target against target by class, %": [
+     5.0,
+     4.1,
+     6.3
+    ]
+   },
+   "98.5%": {
+    "weeks of stock": {
+     "same weeks": 2.6,
+     "one target": 1.57,
+     "same safety factor": 1.63,
+     "target by class": 1.65
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      39.5,
+      21.2,
+      58.8
+     ],
+     "target by class": [
+      36.3,
+      17.6,
+      56.4
+     ],
+     "same safety factor": [
+      37.2,
+      19.5,
+      56.6
+     ]
+    },
+    "one target against target by class, %": [
+     4.9,
+     3.8,
+     6.5
+    ]
+   },
+   "99.0%": {
+    "weeks of stock": {
+     "same weeks": 4.39,
+     "one target": 1.95,
+     "same safety factor": 2.04,
+     "target by class": 2.07
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      55.6,
+      34.8,
+      70.7
+     ],
+     "target by class": [
+      53.0,
+      31.5,
+      68.5
+     ],
+     "same safety factor": [
+      53.6,
+      33.0,
+      68.9
+     ]
+    },
+    "one target against target by class, %": [
+     5.7,
+     4.3,
+     7.0
+    ]
+   }
+  },
+  "2 weeks, reliable": {
+   "98.0%": {
+    "weeks of stock": {
+     "same weeks": 1.96,
+     "one target": 1.2,
+     "same safety factor": 1.2,
+     "target by class": 1.19
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      38.9,
+      21.9,
+      59.4
+     ],
+     "target by class": [
+      39.1,
+      22.4,
+      59.3
+     ],
+     "same safety factor": [
+      38.6,
+      22.2,
+      58.8
+     ]
+    },
+    "one target against target by class, %": [
+     -0.3,
+     -0.8,
+     0.5
+    ]
+   },
+   "98.5%": {
+    "weeks of stock": {
+     "same weeks": 2.88,
+     "one target": 1.39,
+     "same safety factor": 1.4,
+     "target by class": 1.39
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      51.7,
+      30.3,
+      69.8
+     ],
+     "target by class": [
+      51.7,
+      30.6,
+      69.6
+     ],
+     "same safety factor": [
+      51.3,
+      30.4,
+      69.4
+     ]
+    },
+    "one target against target by class, %": [
+     0.1,
+     -0.6,
+     1.0
+    ]
+   },
+   "99.0%": {
+    "weeks of stock": {
+     "same weeks": 5.14,
+     "one target": 1.71,
+     "same safety factor": 1.73,
+     "target by class": 1.73
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      66.6,
+      45.0,
+      77.0
+     ],
+     "target by class": [
+      66.4,
+      45.0,
+      76.9
+     ],
+     "same safety factor": [
+      66.2,
+      45.1,
+      76.6
+     ]
+    },
+    "one target against target by class, %": [
+     0.7,
+     -0.0,
+     1.2
+    ]
+   }
+  },
+  "2 weeks, unreliable": {
+   "98.0%": {
+    "weeks of stock": {
+     "same weeks": 2.42,
+     "one target": 1.72,
+     "same safety factor": 1.77,
+     "target by class": 1.79
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      29.1,
+      16.2,
+      49.5
+     ],
+     "target by class": [
+      26.2,
+      13.4,
+      46.9
+     ],
+     "same safety factor": [
+      27.1,
+      14.7,
+      47.1
+     ]
+    },
+    "one target against target by class, %": [
+     3.8,
+     2.9,
+     4.8
+    ]
+   },
+   "98.5%": {
+    "weeks of stock": {
+     "same weeks": 3.38,
+     "one target": 1.96,
+     "same safety factor": 2.02,
+     "target by class": 2.04
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      42.2,
+      22.6,
+      60.2
+     ],
+     "target by class": [
+      39.8,
+      20.2,
+      58.1
+     ],
+     "same safety factor": [
+      40.2,
+      21.0,
+      58.4
+     ]
+    },
+    "one target against target by class, %": [
+     3.9,
+     2.8,
+     5.1
+    ]
+   },
+   "99.0%": {
+    "weeks of stock": {
+     "same weeks": 5.63,
+     "one target": 2.38,
+     "same safety factor": 2.49,
+     "target by class": 2.5
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      57.7,
+      38.0,
+      67.0
+     ],
+     "target by class": [
+      55.6,
+      35.4,
+      65.3
+     ],
+     "same safety factor": [
+      55.9,
+      36.5,
+      65.4
+     ]
+    },
+    "one target against target by class, %": [
+     4.6,
+     3.4,
+     5.7
+    ]
+   }
+  },
+  "3 weeks, unreliable": {
+   "98.0%": {
+    "weeks of stock": {
+     "same weeks": 2.91,
+     "one target": 1.95,
+     "same safety factor": 2.01,
+     "target by class": 2.01
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      32.9,
+      17.8,
+      53.6
+     ],
+     "target by class": [
+      30.9,
+      15.7,
+      51.7
+     ],
+     "same safety factor": [
+      31.1,
+      16.5,
+      51.7
+     ]
+    },
+    "one target against target by class, %": [
+     3.0,
+     2.2,
+     4.1
+    ]
+   },
+   "98.5%": {
+    "weeks of stock": {
+     "same weeks": 4.17,
+     "one target": 2.22,
+     "same safety factor": 2.29,
+     "target by class": 2.3
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      46.8,
+      26.0,
+      62.2
+     ],
+     "target by class": [
+      44.9,
+      24.0,
+      60.4
+     ],
+     "same safety factor": [
+      45.1,
+      24.6,
+      60.4
+     ]
+    },
+    "one target against target by class, %": [
+     3.5,
+     2.3,
+     4.5
+    ]
+   },
+   "99.0%": {
+    "weeks of stock": {
+     "same weeks": 6.82,
+     "one target": 2.7,
+     "same safety factor": 2.81,
+     "target by class": 2.81
+    },
+    "less stock than same weeks, %": {
+     "one target": [
+      60.5,
+      41.6,
+      65.8
+     ],
+     "target by class": [
+      58.8,
+      39.8,
+      64.3
+     ],
+     "same safety factor": [
+      58.9,
+      40.1,
+      64.3
+     ]
+    },
+    "one target against target by class, %": [
+     4.0,
+     2.9,
+     5.1
+    ]
+   }
+  }
+ },
+ "each year at 98%, one target against same weeks, %": {
+  "1 week, reliable": {
+   "2016-08-28": 79.2,
+   "2017-02-26": 14.3,
+   "2017-08-15": -6.9
+  },
+  "1 week, unreliable": {
+   "2016-08-28": 71.3,
+   "2017-02-26": 12.8,
+   "2017-08-15": -1.2
+  },
+  "2 weeks, reliable": {
+   "2016-08-28": 81.2,
+   "2017-02-26": 17.3,
+   "2017-08-15": -9.0
+  },
+  "2 weeks, unreliable": {
+   "2016-08-28": null,
+   "2017-02-26": 14.1,
+   "2017-08-15": -2.1
+  },
+  "3 weeks, unreliable": {
+   "2016-08-28": null,
+   "2017-02-26": 15.4,
+   "2017-08-15": -2.6
+  }
+ }
+}

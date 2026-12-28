@@ -12,6 +12,8 @@ Weekly sales of 8 consumer goods families in 54 stores in Ecuador. All rules fac
 
 **1. Stock that follows a good forecast works.** 384 store and family pairs, one test year, average lead time of two weeks, 98% of demand served:
 
+<img src="screenshots/rules.png" width="560" alt="Weeks of stock needed by five rules to serve 98% of demand">
+
 | Stock level set by | Weeks of stock, deliveries on time | Deliveries often early or late |
 |---|---|---|
 | **Machine learning forecast** | **0.88** | **1.29** |
@@ -29,6 +31,8 @@ Between 98% and 99% service, the forecast from [demand-forecasting-studio](https
 **4. Factory orders in Bangladesh, 40 products:** three weeks of stock already served 99.3% of orders, and the policy by class needed 3% more stock.
 
 **5. Warehouses for 22 cities:** a second one in Guayaquil, next to one in Quito, cuts the average distance **from 114 to 44 km** per unit sold.
+
+![Map of the 22 cities with warehouses in Quito and Guayaquil](screenshots/warehouses.png)
 
 ### Correction, December 2026
 
